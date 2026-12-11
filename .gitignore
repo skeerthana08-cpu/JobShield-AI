@@ -1,0 +1,89 @@
+# ============================================================
+# AI-Based Fake Job Detection System — .gitignore
+# ============================================================
+
+# --- Credentials & Secrets (NEVER commit these) ---
+backend/.env
+.env
+.env.local
+.env.*.local
+kaggle.json
+*.pem
+*.key
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+*.cover
+
+# --- ML — Raw Dataset & Trained Model Artifacts ---
+# The CSV is large (~16MB) and should be downloaded via Kaggle
+backend/ml/data/
+# Trained ML model artifacts (backend/ml/model_artifacts/*.pkl) must be included
+# in the repository because the application requires them for inference.
+
+# --- Node / React ---
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnp
+.pnp.js
+
+# --- IDEs ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Logs ---
+*.log
+logs/
+
+# --- Backup Files ---
+backend/app/api/predictions.py.backup
+frontend/src/App_backup.jsx
+frontend/src/App_before_redesign.jsx
+frontend/src/App_before_redesign.css
+frontend/src/components/AdminDashboard_before_redesign.jsx
+frontend/src/components/ResultCard_before_redesign.jsx
+frontend/src/index_before_redesign.css
