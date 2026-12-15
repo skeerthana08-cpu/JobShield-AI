@@ -1395,3 +1395,52 @@ a:focus-visible {
     padding: 17px;
   }
 }
+
+/* =========================================
+   STUDENT DASHBOARD NAVIGATION TABS
+========================================= */
+
+.dashboard-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 25px;
+  padding: 8px;
+  border: 1px solid #e5ebf3;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.dashboard-tab {
+  border: none;
+  border-radius: 9px;
+  padding: 12px 18px;
+  background: transparent;
+  color: #58677d;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dashboard-tab:hover {
+  background: #f1f5ff;
+  color: #2563eb;
+}
+
+.dashboard-tab.active {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+/* =========================================
+   ANALYSIS RESULTS SECTION
+========================================= */
+
+.results-section {
+  margin-top: 25px;
+}
+
+.results-section > h2 {
+  color: #101d35;
+  margin-bottom: 18px;
+}

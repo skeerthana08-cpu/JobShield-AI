@@ -18,4 +18,12 @@ class User(Base):
     hashed_password = Column(String(255), nullable=False)
     role = Column(Enum(UserRole), default=UserRole.STUDENT, nullable=False)
     is_active = Column(Boolean, default=True)
+
+    is_verified = Column(
+        Boolean,
+        default=True,
+        nullable=False,
+        server_default="1"
+    )
+
     created_at = Column(DateTime(timezone=True), server_default=func.now())

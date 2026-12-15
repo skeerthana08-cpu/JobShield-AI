@@ -18,7 +18,7 @@ def assess_job_risk(
     ml_result = predict_job(description)
 
     if ml_result["prediction"] == "1":
-        score += 40
+        score += 30
         warnings.append(
             "ML model identified the job as potentially fake"
         )
@@ -26,12 +26,20 @@ def assess_job_risk(
     # 2. Suspicious Pattern Detection
     pattern_result = detect_suspicious_patterns(description)
 
-    pattern_count = pattern_result["pattern_count"]
-    pattern_score = min(pattern_count * 20, 60)
+    suspicious_patterns = pattern_result["suspicious_patterns"]
 
-    score += pattern_score
+    # Assign different weights to different warning categories.
+    pattern_weights = {
+        "payment_required": 40,
+        "guaranteed_job": 15,
+        "urgency_pressure": 5,
+        "personal_information": 30
+    }
 
-    for pattern in pattern_result["suspicious_patterns"]:
+    for pattern in suspicious_patterns:
+        pattern_score = pattern_weights.get(pattern, 10)
+        score += pattern_score
+
         warnings.append(
             f"Suspicious pattern detected: {pattern}"
         )

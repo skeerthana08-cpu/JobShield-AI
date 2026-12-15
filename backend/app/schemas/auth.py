@@ -12,6 +12,19 @@ class UserLogin(BaseModel):
     password: str
 
 
+class OTPVerify(BaseModel):
+    challenge_id: int
+    otp: str = Field(
+        min_length=6,
+        max_length=6,
+        pattern=r"^\d{6}$"
+    )
+
+
+class OTPResend(BaseModel):
+    challenge_id: int
+
+
 class UserResponse(BaseModel):
     id: int
     full_name: str

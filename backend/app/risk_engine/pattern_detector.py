@@ -4,71 +4,95 @@ import re
 
 SUSPICIOUS_PATTERNS = {
     "payment_required": [
-        r"registration fee",
-        r"processing fee",
-        r"pay.*fee",
-        r"training fee",
-        r"upfront payment",
-        r"security deposit",
-        r"pay.*before joining"
+        r"\bregistration fee\b",
+        r"\bprocessing fee\b",
+        r"\btraining fee\b",
+        r"\bapplication fee\b",
+        r"\bjoining fee\b",
+        r"\bsecurity deposit\b",
+        r"\bupfront payment\b",
+        r"\bpay(?:ment)?\s+(?:a\s+)?fee\b",
+        r"\bpay.*before joining\b",
+        r"\bmandatory payment\b",
+        r"\bdeposit money\b",
+        r"\bpay.*registration amount\b"
     ],
 
     "guaranteed_job": [
-        r"guaranteed job",
-        r"guaranteed a job",
-        r"100% placement",
-        r"guaranteed placement",
-        r"job guaranteed",
-        r"guaranteed.*placement"
+        r"\bguaranteed job\b",
+        r"\bjob\s+is\s+guaranteed\b",
+        r"\bguaranteed a job\b",
+        r"\b100%\s*placement\b",
+        r"\bguaranteed placement\b",
+        r"\bjob guaranteed\b",
+        r"\bguaranteed.*placement\b"
     ],
 
     "urgency_pressure": [
-        r"limited seats",
-        r"apply immediately",
-        r"urgent hiring",
-        r"act now",
-        r"respond immediately",
-        r"only a few positions",
-        r"positions are available"
+        r"\blimited seats\b",
+        r"\bapply immediately\b",
+        r"\burgent hiring\b",
+        r"\bact now\b",
+        r"\brespond immediately\b",
+        r"\bonly a few positions\b",
+        r"\bapply today\b",
+        r"\bimmediate joining\b",
+        r"\bonly \d+ (?:seats|positions|vacancies)\b"
     ],
 
     "personal_information": [
-        r"send.*aadhaar",
-        r"send.*pan card",
-        r"share.*bank details",
-        r"share.*otp"
+        r"\bsend.*aadhaar\b",
+        r"\bsend.*pan card\b",
+        r"\bshare.*bank details\b",
+        r"\bshare.*otp\b",
+        r"\bprovide.*bank details\b"
     ]
 }
 
 
+NEGATION_PATTERN = re.compile(
+    r"\b(no|not|without|never|does not|do not|"
+    r"doesn't|don't|not required|not needed)\b"
+)
+
+
+def is_negated(sentence: str, match_start: int) -> bool:
+    """
+    Check for negation immediately before a suspicious phrase.
+    """
+
+    context = sentence[:match_start]
+
+    # Consider only the words immediately before the match.
+    recent_context = " ".join(context.split()[-10:])
+
+    return bool(NEGATION_PATTERN.search(recent_context))
+
+
 def detect_suspicious_patterns(description: str):
     text = description.lower()
+
+    # Split description into individual sentences.
+    sentences = re.split(r"[.!?;\n]+", text)
+
     detected_patterns = []
 
-    negation_words = re.compile(
-        r"\b(no|not|without|never|isn't|aren't|doesn't|don't)\b"
-    )
-
     for category, patterns in SUSPICIOUS_PATTERNS.items():
-        for pattern in patterns:
-            matches = re.finditer(pattern, text)
 
-            for match in matches:
-                # Check the words immediately before the match
-                context = text[max(0, match.start() - 60):match.start()]
+        for sentence in sentences:
 
-                # Consider only the current sentence
-                context = re.split(r"[.!?;\n]", context)[-1]
+            for pattern in patterns:
 
-                # Check the last five words
-                recent_words = context.split()[-5:]
-                recent_context = " ".join(recent_words)
+                for match in re.finditer(pattern, sentence):
 
-                if negation_words.search(recent_context):
-                    continue
+                    if is_negated(sentence, match.start()):
+                        continue
 
-                detected_patterns.append(category)
-                break
+                    detected_patterns.append(category)
+                    break
+
+                if category in detected_patterns:
+                    break
 
             if category in detected_patterns:
                 break

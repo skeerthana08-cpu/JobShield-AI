@@ -87,3 +87,14 @@ frontend/src/App_before_redesign.css
 frontend/src/components/AdminDashboard_before_redesign.jsx
 frontend/src/components/ResultCard_before_redesign.jsx
 frontend/src/index_before_redesign.css
+backend/jobshield_before_otp.db
+# --- Local databases (never commit user data) ---
+backend/*.db
+backend/*.db-shm
+backend/*.db-wal
+
+# --- Local code backups ---
+backend/app/api/*_before_*.py
+backend/app/models/*_before_*.py
+backend/app/risk_engine/*_before_*.py
+frontend/src/*_before_*.jsx

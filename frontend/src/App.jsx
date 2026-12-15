@@ -39,6 +39,7 @@ function App() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [activeSection, setActiveSection] = useState("analyzer");
 
   const [history, setHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -48,7 +49,8 @@ function App() {
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState("");
 
-  // Load analysis history
+
+  // Load analysis history and restore the latest result
   const fetchHistory = async () => {
     setHistoryLoading(true);
     setHistoryError("");
@@ -63,6 +65,52 @@ function App() {
       );
 
       setHistory(sortedData);
+
+      // Restore the latest analysis after login
+      if (sortedData.length > 0) {
+        try {
+          const latestDetails = await getHistoryDetails(
+            sortedData[0].history_id
+          );
+
+          const predictionValue = String(
+            latestDetails.prediction || ""
+          ).toLowerCase();
+
+          const mlPrediction =
+            predictionValue === "genuine"
+              ? "0"
+              : predictionValue === "fake"
+                ? "1"
+                : latestDetails.prediction;
+
+          setResult({
+            risk_level: latestDetails.risk_level,
+            risk_score: latestDetails.risk_score,
+
+            ml_prediction: {
+              prediction: mlPrediction,
+              confidence_score: latestDetails.confidence_score
+            },
+
+            pattern_analysis: {
+              suspicious_patterns:
+                latestDetails.suspicious_patterns || []
+            },
+
+            warnings: latestDetails.warnings || [],
+            job_id: latestDetails.job_id
+          });
+        } catch (detailsErr) {
+          console.error(
+            "LATEST RESULT RESTORE ERROR:",
+            detailsErr
+          );
+          setResult(null);
+        }
+      } else {
+        setResult(null);
+      }
     } catch (err) {
       setHistoryError(
         err.response?.data?.detail ||
@@ -213,6 +261,7 @@ function App() {
       const data = await analyzeJob(jobData);
 
       setResult(data);
+      setActiveSection("results");
       await fetchHistory();
     } catch (err) {
       setError(
@@ -237,7 +286,9 @@ function App() {
     setError("");
     setUploadError("");
     setUploadMessage("");
+    setActiveSection("analyzer");
   };
+
 
   if (checkingAuth) {
     return (
@@ -599,8 +650,35 @@ function App() {
             </div>
           </div>
 
+          <nav className="dashboard-tabs">
+  <button
+    type="button"
+    className={activeSection === "analyzer" ? "dashboard-tab active" : "dashboard-tab"}
+    onClick={() => setActiveSection("analyzer")}
+  >
+    Job Analyzer
+  </button>
+
+  <button
+    type="button"
+    className={activeSection === "results" ? "dashboard-tab active" : "dashboard-tab"}
+    onClick={() => setActiveSection("results")}
+  >
+    Analysis Results
+  </button>
+
+  <button
+    type="button"
+    className={activeSection === "history" ? "dashboard-tab active" : "dashboard-tab"}
+    onClick={() => setActiveSection("history")}
+  >
+    Analysis History
+  </button>
+</nav>
+
           {/* Job Analysis Form */}
-          <form
+          {activeSection === "analyzer" && (
+           <form
             className="analyzer"
             onSubmit={handleAnalyze}
           >
@@ -733,15 +811,24 @@ function App() {
               {loading ? "Analyzing..." : "Analyze Job"}
             </button>
           </form>
-
-          {/* Latest Analysis Result */}
-          {result && (
-            <ResultCard result={result} />
           )}
 
-          {/* Analysis History */}
-          <section className="history-section">
+         {/* Latest Analysis Result */}
+{activeSection === "results" && (
+  <section className="results-section">
+    <h2>Latest Analysis Results</h2>
 
+    {result ? (
+      <ResultCard result={result} />
+    ) : (
+      <p>No analysis results available yet. Please analyze a job first.</p>
+    )}
+  </section>
+)}
+
+         {/* Analysis History */}
+{activeSection === "history" && (
+  <section className="history-section">
             <h2>My Analysis History</h2>
 
             <p className="subtitle">
@@ -1089,6 +1176,7 @@ function App() {
             )}
 
           </section>
+        )}
         </main>
       )}
     </div>
