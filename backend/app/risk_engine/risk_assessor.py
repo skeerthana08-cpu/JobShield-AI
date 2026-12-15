@@ -134,6 +134,13 @@ def assess_job_risk(
                     "Careers page verification is inconclusive"
                 )
 
+        # Inform the user when external company verification is disabled.
+        if website_result["status"] == "temporarily_disabled":
+            warnings.append(
+                "Company verification is temporarily unavailable; "
+                "this does not indicate that the company is fraudulent."
+            )
+
     # 4. Calculate Final Risk Score
     score = min(score, 100)
 
