@@ -1,6 +1,5 @@
-
+import logging
 from datetime import datetime, timedelta, timezone
-
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import JWTError, jwt
@@ -26,7 +25,7 @@ from app.core.security import (
 from app.services.email_service import generate_otp, send_otp_email
 from app.services.otp_service import hash_otp, verify_otp
 
-
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 bearer_scheme = HTTPBearer()
@@ -108,6 +107,7 @@ def issue_otp(user: User, purpose: str, db: Session):
         return challenge
 
     except Exception:
+        logger.exception("OTP issuance failed")
         db.rollback()
         raise HTTPException(
             status_code=503,
