@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     SMTP_FROM_EMAIL: str = ""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=str(__import__("pathlib").Path(__file__).resolve().parents[2] / ".env"),
         env_file_encoding="utf-8",
         extra="ignore"
     )

@@ -1,19 +1,27 @@
+
 import joblib
 from pathlib import Path
-from app.core.config import settings
+
 from app.ml.preprocess import clean_text
 
 
-MODEL_DIR = Path(settings.MODEL_ARTIFACTS_DIR)
+# Locate the backend directory automatically
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+
+# Actual location of trained model files
+MODEL_DIR = BACKEND_DIR / "ml" / "model_artifacts"
 
 MODEL_PATH = MODEL_DIR / "fake_job_model.pkl"
 VECTORIZER_PATH = MODEL_DIR / "tfidf_vectorizer.pkl"
 
 
 def load_model():
-    if not MODEL_PATH.exists() or not VECTORIZER_PATH.exists():
+    if not MODEL_PATH.is_file():
+        raise FileNotFoundError(f"Model file not found: {MODEL_PATH}")
+
+    if not VECTORIZER_PATH.is_file():
         raise FileNotFoundError(
-            "ML model files not found. Train the model first."
+            f"Vectorizer file not found: {VECTORIZER_PATH}"
         )
 
     model = joblib.load(MODEL_PATH)

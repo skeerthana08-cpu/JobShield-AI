@@ -3,6 +3,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
+from app.database.connection import Base, engine
+import app.models
 
 from app.api.auth import router as auth_router
 from app.api.jobs import router as jobs_router
@@ -18,6 +20,15 @@ app = FastAPI(
 
 
 # --------------------------------------------------
+# DATABASE INITIALIZATION
+# --------------------------------------------------
+
+@app.on_event("startup")
+def create_database_tables():
+    Base.metadata.create_all(bind=engine)
+
+
+# --------------------------------------------------
 # CORS CONFIGURATION
 # --------------------------------------------------
 
@@ -28,6 +39,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 # --------------------------------------------------
 # REGISTER API ROUTERS

@@ -1,6 +1,7 @@
 
 import json
 import io
+import logging
 from typing import Optional
 
 from fastapi import (
@@ -26,6 +27,8 @@ from app.models.prediction import Prediction, PredictionLabel, RiskLevel
 from app.models.detection_history import DetectionHistory
 from app.risk_engine.risk_assessor import assess_job_risk
 
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/predictions", tags=["Predictions"])
 
@@ -63,10 +66,7 @@ def analyze_job(
             job_title=request.job_title
         )
 
-        # --------------------------------------------------
         # CREATE OR FIND COMPANY
-        # --------------------------------------------------
-
         company = None
 
         if request.company_name and request.company_name.strip():
@@ -88,9 +88,7 @@ def analyze_job(
                 else None
             )
 
-            # Create a new company if it does not exist
             if not company:
-
                 company = Company(
                     company_name=company_name,
                     website=website,
@@ -101,23 +99,14 @@ def analyze_job(
                 db.add(company)
                 db.flush()
 
-            # Update missing company information
             else:
-
                 if website and not company.website:
                     company.website = website
 
                 if email_domain and not company.email_domain:
                     company.email_domain = email_domain
 
-        # --------------------------------------------------
         # CREATE JOB AND LINK COMPANY
-        # --------------------------------------------------
-
-                # --------------------------------------------------
-        # CREATE JOB AND LINK COMPANY
-        # --------------------------------------------------
-
         new_job = Job(
             user_id=current_user.id,
             company_id=company.id if company else None,
@@ -132,10 +121,7 @@ def analyze_job(
         db.add(new_job)
         db.flush()
 
-        # --------------------------------------------------
-        # CREATE A PLACEHOLDER COMPANY IF NAME IS MISSING
-        # --------------------------------------------------
-
+        # CREATE PLACEHOLDER COMPANY IF NAME IS MISSING
         if company is None and result.get("company_verification"):
 
             website = (
@@ -161,11 +147,7 @@ def analyze_job(
 
             new_job.company_id = company.id
 
-        # --------------------------------------------------
         # SAVE COMPANY VERIFICATION EVIDENCE
-        # --------------------------------------------------
-
-        
         if company and result.get("company_verification"):
 
             evidence = result["company_verification"]
@@ -175,7 +157,6 @@ def analyze_job(
             email = evidence.get("email_verification")
             careers = evidence.get("careers_verification")
 
-            # Check for clear negative evidence
             has_clear_negative = (
                 domain.get("status") == "inactive"
                 or (
@@ -184,7 +165,6 @@ def analyze_job(
                 )
             )
 
-            # Check whether all supplied checks passed
             all_checks_passed = (
                 website.get("status") == "accessible"
                 and domain.get("status") == "active"
@@ -207,23 +187,20 @@ def analyze_job(
             else:
                 overall_status = VerificationStatus.UNABLE_TO_VERIFY
 
-            # Update the company status
             company.verification_status = overall_status
+
             verification_record = CompanyVerification(
-    company_id=company.id,
-    job_id=new_job.id,
-    verification_source="Automated Website, DNS, Email and Careers Checks",
-    evidence=json.dumps(evidence),
-    verification_status=overall_status.value,
-    verified_by=None
-)
+                company_id=company.id,
+                job_id=new_job.id,
+                verification_source="Automated Website, DNS, Email and Careers Checks",
+                evidence=json.dumps(evidence),
+                verification_status=overall_status.value,
+                verified_by=None
+            )
 
             db.add(verification_record)
 
-        # --------------------------------------------------
         # SAVE PREDICTION
-        # --------------------------------------------------
-
         prediction_label = (
             PredictionLabel.GENUINE
             if result["ml_prediction"]["prediction"] == "0"
@@ -249,10 +226,7 @@ def analyze_job(
         db.add(new_prediction)
         db.flush()
 
-        # --------------------------------------------------
         # SAVE DETECTION HISTORY
-        # --------------------------------------------------
-
         new_history = DetectionHistory(
             user_id=current_user.id,
             job_id=new_job.id,
@@ -261,7 +235,7 @@ def analyze_job(
 
         db.add(new_history)
 
-        # Save all database changes
+        # COMMIT DATABASE CHANGES
         db.commit()
 
         result["ml_prediction"]["prediction"] = prediction_label.value
@@ -276,6 +250,8 @@ def analyze_job(
 
     except Exception as error:
         db.rollback()
+
+        logger.exception("Job analysis failed: %s", error)
 
         raise HTTPException(
             status_code=500,
@@ -294,7 +270,6 @@ async def extract_text_from_file(
 ):
 
     allowed_extensions = (".jpg", ".jpeg", ".png", ".pdf")
-
     filename = (file.filename or "").lower()
 
     if not filename.endswith(allowed_extensions):
@@ -318,7 +293,6 @@ async def extract_text_from_file(
         )
 
     try:
-
         if filename.endswith(".pdf"):
 
             document = fitz.open(
@@ -327,14 +301,12 @@ async def extract_text_from_file(
             )
 
             try:
-
                 extracted_pages = []
 
                 for page in document:
 
                     page_text = page.get_text()
 
-                    # OCR scanned PDF pages
                     if len(page_text.strip()) < 20:
 
                         pixmap = page.get_pixmap(dpi=200)
@@ -353,7 +325,6 @@ async def extract_text_from_file(
                 document.close()
 
         else:
-
             image = Image.open(io.BytesIO(content))
             image.verify()
 
@@ -376,6 +347,7 @@ async def extract_text_from_file(
         raise
 
     except Exception as error:
+        logger.exception("File text extraction failed: %s", error)
 
         raise HTTPException(
             status_code=400,
@@ -422,8 +394,6 @@ def get_analysis_history(
     ]
 
 
-
-
 # --------------------------------------------------
 # HISTORY DETAILS
 # --------------------------------------------------
@@ -454,12 +424,11 @@ def get_history_details(
 
     history, job, prediction = record
 
-    # Get company details
-    company = None
     company_name = None
     company_verification = []
 
     if job.company_id:
+
         company = (
             db.query(Company)
             .filter(Company.id == job.company_id)
@@ -469,12 +438,10 @@ def get_history_details(
         if company:
             company_name = company.company_name
 
-                # Get verification evidence for this specific job
+        # GET VERIFICATION EVIDENCE
         verification = (
             db.query(CompanyVerification)
-            .filter(
-                CompanyVerification.job_id == job.id
-            )
+            .filter(CompanyVerification.job_id == job.id)
             .order_by(CompanyVerification.created_at.desc())
             .first()
         )
@@ -505,10 +472,8 @@ def get_history_details(
         "job_title": job.job_title,
         "job_description": job.job_description,
         "application_url": job.application_url,
-
         "company_name": company_name,
         "company_verification": company_verification,
-
         "prediction": prediction.prediction_label.value,
         "confidence_score": prediction.confidence_score,
         "risk_score": prediction.risk_score,
