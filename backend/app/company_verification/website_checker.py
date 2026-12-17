@@ -1,6 +1,11 @@
 
 import requests
-from urllib.parse import urlparse
+
+from app.company_verification.url_security import (
+    URLResolutionError,
+    UnsafeURLError,
+    safe_http_get,
+)
 
 
 def check_company_website(url: str):
@@ -12,21 +17,9 @@ def check_company_website(url: str):
         }
 
     try:
-        parsed_url = urlparse(url)
-
-        if (
-            parsed_url.scheme not in ["http", "https"]
-            or not parsed_url.hostname
-        ):
-            return {
-                "status": "invalid",
-                "message": "Invalid website URL"
-            }
-
-        response = requests.get(
+        response = safe_http_get(
             url,
             timeout=10,
-            allow_redirects=True,
             headers={
                 "User-Agent": "Mozilla/5.0"
             }
@@ -50,6 +43,18 @@ def check_company_website(url: str):
             "final_url": response.url,
             "message": message
         }
+    except UnsafeURLError as error:
+        return {
+            "status": "invalid",
+            "message": str(error)
+        }
+
+    except URLResolutionError:
+        return {
+            "status": "unreachable",
+            "message": "Could not resolve the company website hostname"
+        }
+
     except requests.Timeout:
         return {
             "status": "unknown",

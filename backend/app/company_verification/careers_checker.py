@@ -1,8 +1,13 @@
        
 import re
 import requests
-from urllib.parse import urlparse
 from bs4 import BeautifulSoup
+
+from app.company_verification.url_security import (
+    URLResolutionError,
+    UnsafeURLError,
+    safe_http_get,
+)
 
 
 def normalize_text(text: str):
@@ -23,21 +28,9 @@ def check_careers_page(careers_url: str, job_title: str):
         }
 
     try:
-        parsed_url = urlparse(careers_url)
-
-        if (
-            parsed_url.scheme not in ["http", "https"]
-            or not parsed_url.hostname
-        ):
-            return {
-                "status": "invalid",
-                "message": "Invalid careers page URL"
-            }
-
-        response = requests.get(
+        response = safe_http_get(
             careers_url,
             timeout=10,
-            allow_redirects=True,
             headers={
                 "User-Agent": "Mozilla/5.0"
             }
@@ -101,6 +94,18 @@ def check_careers_page(careers_url: str, job_title: str):
             "careers_url": response.url,
             "job_title": job_title,
             "message": message
+        }
+
+    except UnsafeURLError as error:
+        return {
+            "status": "invalid",
+            "message": str(error)
+        }
+
+    except URLResolutionError:
+        return {
+            "status": "unable_to_check",
+            "message": "Could not resolve the careers page hostname"
         }
 
     except requests.Timeout:
