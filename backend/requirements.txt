@@ -61,3 +61,4 @@ pytesseract==0.3.13
 PyMuPDF==2.2
 
 psycopg[binary]==3.3.10
+requests

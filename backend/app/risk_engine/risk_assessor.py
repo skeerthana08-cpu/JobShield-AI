@@ -9,7 +9,8 @@ def assess_job_risk(
     website_url: str = None,
     recruiter_email: str = None,
     careers_url: str = None,
-    job_title: str = None
+    job_title: str = None,
+    company_name: str = None
 ):
     score = 0
     warnings = []
@@ -28,7 +29,6 @@ def assess_job_risk(
 
     suspicious_patterns = pattern_result["suspicious_patterns"]
 
-    # Assign different weights to different warning categories.
     pattern_weights = {
         "payment_required": 40,
         "guaranteed_job": 15,
@@ -53,7 +53,8 @@ def assess_job_risk(
             website_url=website_url,
             recruiter_email=recruiter_email,
             careers_url=careers_url,
-            job_title=job_title
+            job_title=job_title,
+            company_name=company_name
         )
 
         # Website verification
@@ -75,6 +76,35 @@ def assess_job_risk(
             warnings.append(
                 "Company website URL is invalid"
             )
+
+        # Company name and website identity verification
+        identity_result = website_result.get(
+            "identity_verification"
+        )
+
+        if identity_result:
+            identity_status = identity_result.get("status")
+
+            if identity_status == "mismatch":
+                score += 20
+                warnings.append(
+                    "The provided website information does not match "
+                    "the entered company name. Company identity could not be confirmed."
+                )
+
+            elif identity_status in [
+                "inconclusive",
+                "not_checked"
+            ]:
+                warnings.append(
+                    "Company name and website identity could not be fully verified."
+                )
+
+            elif identity_status == "match":
+                warnings.append(
+                    "Company name is consistent with website metadata. "
+                    "This does not independently prove website ownership or company legitimacy."
+                )
 
         # Domain verification
         domain_result = company_result["domain_verification"]
@@ -134,7 +164,6 @@ def assess_job_risk(
                     "Careers page verification is inconclusive"
                 )
 
-        # Inform the user when external company verification is disabled.
         if website_result["status"] == "temporarily_disabled":
             warnings.append(
                 "Company verification is temporarily unavailable; "

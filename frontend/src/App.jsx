@@ -49,7 +49,6 @@ function App() {
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState("");
 
-
   // Load analysis history and restore the latest result
   const fetchHistory = async () => {
     setHistoryLoading(true);
@@ -66,7 +65,6 @@ function App() {
 
       setHistory(sortedData);
 
-      // Restore the latest analysis after login
       if (sortedData.length > 0) {
         try {
           const latestDetails = await getHistoryDetails(
@@ -99,7 +97,11 @@ function App() {
             },
 
             warnings: latestDetails.warnings || [],
-            job_id: latestDetails.job_id
+            job_id: latestDetails.job_id,
+
+            company_name: latestDetails.company_name,
+            company_verification:
+              latestDetails.company_verification || []
           });
         } catch (detailsErr) {
           console.error(
@@ -217,24 +219,22 @@ function App() {
         "Text extracted successfully. Please review it before analysis."
       );
     } catch (err) {
-  const detail = err.response?.data?.detail;
+      const detail = err.response?.data?.detail;
 
-  let errorMessage = "Could not extract text from this file.";
+      let errorMessage = "Could not extract text from this file.";
 
-  if (typeof detail === "string") {
-    errorMessage = detail;
-  } else if (Array.isArray(detail)) {
-    errorMessage = detail
-      .map((item) => item.msg || JSON.stringify(item))
-      .join(", ");
-  } else if (detail && typeof detail === "object") {
-    errorMessage = detail.msg || JSON.stringify(detail);
-  }
+      if (typeof detail === "string") {
+        errorMessage = detail;
+      } else if (Array.isArray(detail)) {
+        errorMessage = detail
+          .map((item) => item.msg || JSON.stringify(item))
+          .join(", ");
+      } else if (detail && typeof detail === "object") {
+        errorMessage = detail.msg || JSON.stringify(detail);
+      }
 
-  setUploadError(errorMessage);
-}
-      
-    finally {
+      setUploadError(errorMessage);
+    } finally {
       setExtracting(false);
     }
   };
@@ -289,7 +289,6 @@ function App() {
     setActiveSection("analyzer");
   };
 
-
   if (checkingAuth) {
     return (
       <div className="app-loading">
@@ -316,7 +315,9 @@ function App() {
       <nav className="navbar">
         <a href="#home" className="brand">
           <span className="brand-icon">⬡</span>
-          <span>JobShield <span className="brand-ai">AI</span></span>
+          <span>
+            JobShield <span className="brand-ai">AI</span>
+          </span>
         </a>
 
         {user ? (
@@ -343,12 +344,10 @@ function App() {
 
       {!user ? (
         <>
-
           {/* Landing page */}
           <main id="home">
 
             <section className="landing-hero">
-
               <div className="hero-content">
 
                 <div className="security-label">
@@ -372,7 +371,10 @@ function App() {
                     Check a Job Offer <span>→</span>
                   </a>
 
-                  <a href="#how-it-works" className="hero-secondary-link">
+                  <a
+                    href="#how-it-works"
+                    className="hero-secondary-link"
+                  >
                     Discover how it works
                   </a>
                 </div>
@@ -393,12 +395,10 @@ function App() {
                     Suspicious pattern detection
                   </div>
                 </div>
-
               </div>
 
               {/* Cybersecurity visual */}
               <div className="hero-visual">
-
                 <div className="visual-glow"></div>
 
                 <div className="security-orbit orbit-one"></div>
@@ -430,14 +430,11 @@ function App() {
                   <span className="caption-dot"></span>
                   Smarter job offer awareness
                 </div>
-
               </div>
-
             </section>
 
             {/* Feature section */}
             <section id="features" className="features-section">
-
               <div className="section-heading">
                 <span className="section-label">WHAT WE CHECK</span>
 
@@ -450,7 +447,6 @@ function App() {
               </div>
 
               <div className="feature-grid">
-
                 <article className="feature-card">
                   <div className="feature-icon blue-icon">⌕</div>
                   <h3>AI Job Analysis</h3>
@@ -488,13 +484,11 @@ function App() {
                     and extract its text for analysis.
                   </p>
                 </article>
-
               </div>
             </section>
 
             {/* How it works */}
             <section id="how-it-works" className="how-section">
-
               <div className="section-heading">
                 <span className="section-label">SIMPLE PROCESS</span>
 
@@ -506,7 +500,6 @@ function App() {
               </div>
 
               <div className="steps-grid">
-
                 <article className="step-card">
                   <span className="step-number">01</span>
                   <h3>Submit the offer</h3>
@@ -533,13 +526,11 @@ function App() {
                     and verification warnings.
                   </p>
                 </article>
-
               </div>
             </section>
 
             {/* Login section */}
             <section id="signin" className="signin-section">
-
               <div className="signin-intro">
                 <span className="section-label">GET STARTED</span>
 
@@ -566,9 +557,9 @@ function App() {
               </div>
 
               <div className="signin-panel">
-
                 <div className="signin-panel-heading">
                   <div className="signin-panel-icon">⬡</div>
+
                   <div>
                     <h2>
                       {loginMode === "student"
@@ -607,10 +598,8 @@ function App() {
                     </button>
                   </>
                 )}
-
               </div>
             </section>
-
           </main>
 
           {/* Footer */}
@@ -627,10 +616,8 @@ function App() {
 
             <span>© {new Date().getFullYear()} JobShield AI</span>
           </footer>
-
         </>
       ) : (
-
         /* Student dashboard */
         <main className="dashboard">
 
@@ -650,533 +637,655 @@ function App() {
             </div>
           </div>
 
+          {/* Dashboard navigation */}
           <nav className="dashboard-tabs">
-  <button
-    type="button"
-    className={activeSection === "analyzer" ? "dashboard-tab active" : "dashboard-tab"}
-    onClick={() => setActiveSection("analyzer")}
-  >
-    Job Analyzer
-  </button>
+            <button
+              type="button"
+              className={
+                activeSection === "analyzer"
+                  ? "dashboard-tab active"
+                  : "dashboard-tab"
+              }
+              onClick={() => setActiveSection("analyzer")}
+            >
+              Job Analyzer
+            </button>
 
-  <button
-    type="button"
-    className={activeSection === "results" ? "dashboard-tab active" : "dashboard-tab"}
-    onClick={() => setActiveSection("results")}
-  >
-    Analysis Results
-  </button>
+            <button
+              type="button"
+              className={
+                activeSection === "results"
+                  ? "dashboard-tab active"
+                  : "dashboard-tab"
+              }
+              onClick={() => setActiveSection("results")}
+            >
+              Analysis Results
+            </button>
 
-  <button
-    type="button"
-    className={activeSection === "history" ? "dashboard-tab active" : "dashboard-tab"}
-    onClick={() => setActiveSection("history")}
-  >
-    Analysis History
-  </button>
-</nav>
+            <button
+              type="button"
+              className={
+                activeSection === "history"
+                  ? "dashboard-tab active"
+                  : "dashboard-tab"
+              }
+              onClick={() => setActiveSection("history")}
+            >
+              Analysis History
+            </button>
+          </nav>
 
           {/* Job Analysis Form */}
           {activeSection === "analyzer" && (
-           <form
-            className="analyzer"
-            onSubmit={handleAnalyze}
-          >
-            <div className="analyzer-heading">
-              <div className="analyzer-heading-icon">⌕</div>
-              <div>
-                <h2>Analyze a Job Offer</h2>
-                <p>
-                  Enter job details to start your safety analysis.
-                </p>
-              </div>
-            </div>
+            <form
+              className="analyzer"
+              onSubmit={handleAnalyze}
+            >
+              <div className="analyzer-heading">
+                <div className="analyzer-heading-icon">⌕</div>
 
-            <label>Job Title</label>
-
-            <input
-              type="text"
-              placeholder="Example: Software Developer Intern"
-              value={jobTitle}
-              onChange={(e) => setJobTitle(e.target.value)}
-            />
-
-            <label>Company Name (Optional)</label>
-
-            <input
-              type="text"
-              placeholder="Example: Google, Infosys, TCS"
-              value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
-            />
-
-            {/* Image and PDF Upload */}
-            <div className="upload-section">
-              <div className="upload-heading">
-                <span className="upload-icon">▤</span>
                 <div>
-                  <h3>Upload Job Offer</h3>
+                  <h2>Analyze a Job Offer</h2>
                   <p>
-                    Upload a job offer screenshot or PDF
-                    to extract its text.
+                    Enter job details to start your safety analysis.
                   </p>
                 </div>
               </div>
 
-              <label htmlFor="job-file">
-                Select Image or PDF
-              </label>
+              <label>Job Title</label>
 
               <input
-                id="job-file"
-                type="file"
-                accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
-                onChange={handleFileChange}
+                type="text"
+                placeholder="Example: Software Developer Intern"
+                value={jobTitle}
+                onChange={(e) => setJobTitle(e.target.value)}
               />
 
-              {selectedFile && (
-                <p>
-                  Selected file: <strong>{selectedFile.name}</strong>
-                </p>
+              <label>Company Name (Optional)</label>
+
+              <input
+                type="text"
+                placeholder="Example: Google, Infosys, TCS"
+                value={companyName}
+                onChange={(e) => setCompanyName(e.target.value)}
+              />
+
+              {/* Image and PDF Upload */}
+              <div className="upload-section">
+                <div className="upload-heading">
+                  <span className="upload-icon">▤</span>
+
+                  <div>
+                    <h3>Upload Job Offer</h3>
+                    <p>
+                      Upload a job offer screenshot or PDF
+                      to extract its text.
+                    </p>
+                  </div>
+                </div>
+
+                <label htmlFor="job-file">
+                  Select Image or PDF
+                </label>
+
+                <input
+                  id="job-file"
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+                  onChange={handleFileChange}
+                />
+
+                {selectedFile && (
+                  <p>
+                    Selected file: <strong>{selectedFile.name}</strong>
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  className="primary-btn extract-btn"
+                  onClick={handleExtractText}
+                  disabled={!selectedFile || extracting}
+                >
+                  {extracting ? "Extracting Text..." : "Extract Text"}
+                </button>
+
+                {uploadMessage && (
+                  <p className="success-message">
+                    {uploadMessage}
+                  </p>
+                )}
+
+                {uploadError && (
+                  <p className="error-message">
+                    {uploadError}
+                  </p>
+                )}
+              </div>
+
+              <label>Job Description *</label>
+
+              <textarea
+                placeholder="Paste the complete job or internship description here, or extract it from an uploaded file..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                minLength={20}
+                required
+              />
+
+              <label>Company Website (Optional)</label>
+
+              <input
+                type="url"
+                placeholder="https://company.com"
+                value={websiteUrl}
+                onChange={(e) => setWebsiteUrl(e.target.value)}
+              />
+
+              <label>Recruiter Email (Optional)</label>
+
+              <input
+                type="email"
+                placeholder="hr@company.com"
+                value={recruiterEmail}
+                onChange={(e) => setRecruiterEmail(e.target.value)}
+              />
+
+              <label>Company Careers Page (Optional)</label>
+
+              <input
+                type="url"
+                placeholder="https://company.com/careers"
+                value={careersUrl}
+                onChange={(e) => setCareersUrl(e.target.value)}
+              />
+
+              {error && (
+                <p className="error-message">{error}</p>
               )}
 
               <button
-                type="button"
-                className="primary-btn extract-btn"
-                onClick={handleExtractText}
-                disabled={!selectedFile || extracting}
+                type="submit"
+                className="primary-btn analyze-btn"
+                disabled={
+                  loading || description.trim().length < 20
+                }
               >
-                {extracting ? "Extracting Text..." : "Extract Text"}
+                {loading ? "Analyzing..." : "Analyze Job"}
               </button>
-
-              {uploadMessage && (
-                <p className="success-message">
-                  {uploadMessage}
-                </p>
-              )}
-
-              {uploadError && (
-                <p className="error-message">
-                  {uploadError}
-                </p>
-              )}
-            </div>
-
-            <label>Job Description *</label>
-
-            <textarea
-              placeholder="Paste the complete job or internship description here, or extract it from an uploaded file..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              minLength={20}
-              required
-            />
-
-            <label>Company Website (Optional)</label>
-
-            <input
-              type="url"
-              placeholder="https://company.com"
-              value={websiteUrl}
-              onChange={(e) => setWebsiteUrl(e.target.value)}
-            />
-
-            <label>Recruiter Email (Optional)</label>
-
-            <input
-              type="email"
-              placeholder="hr@company.com"
-              value={recruiterEmail}
-              onChange={(e) => setRecruiterEmail(e.target.value)}
-            />
-
-            <label>Company Careers Page (Optional)</label>
-
-            <input
-              type="url"
-              placeholder="https://company.com/careers"
-              value={careersUrl}
-              onChange={(e) => setCareersUrl(e.target.value)}
-            />
-
-            {error && (
-              <p className="error-message">{error}</p>
-            )}
-
-            <button
-              type="submit"
-              className="primary-btn analyze-btn"
-              disabled={loading || description.trim().length < 20}
-            >
-              {loading ? "Analyzing..." : "Analyze Job"}
-            </button>
-          </form>
+            </form>
           )}
 
-         {/* Latest Analysis Result */}
-{activeSection === "results" && (
-  <section className="results-section">
-    <h2>Latest Analysis Results</h2>
+          {/* Latest Analysis Result */}
+          {activeSection === "results" && (
+            <section className="results-section">
+              <h2>Latest Analysis Results</h2>
 
-    {result ? (
-      <ResultCard result={result} />
-    ) : (
-      <p>No analysis results available yet. Please analyze a job first.</p>
-    )}
-  </section>
-)}
+              {result ? (
+                <ResultCard result={result} />
+              ) : (
+                <p>
+                  No analysis results available yet.
+                  Please analyze a job first.
+                </p>
+              )}
+            </section>
+          )}
 
-         {/* Analysis History */}
-{activeSection === "history" && (
-  <section className="history-section">
-            <h2>My Analysis History</h2>
+          {/* Analysis History */}
+          {activeSection === "history" && (
+            <section className="history-section">
+              <h2>My Analysis History</h2>
 
-            <p className="subtitle">
-              View your previously analyzed job offers.
-            </p>
+              <p className="subtitle">
+                View your previously analyzed job offers.
+              </p>
 
-            {historyLoading && (
-              <p>Loading history...</p>
-            )}
-
-            {historyError && (
-              <p className="error-message">{historyError}</p>
-            )}
-
-            {!historyLoading &&
-              !historyError &&
-              history.length === 0 && (
-                <p>No analysis history available yet.</p>
+              {historyLoading && (
+                <p>Loading history...</p>
               )}
 
-            {history.map((item, index) => (
-              <div
-                className="history-card"
-                key={item.history_id}
-              >
-                <h3>{item.job_title}</h3>
+              {historyError && (
+                <p className="error-message">{historyError}</p>
+              )}
 
-                {index === 0 && (
-                  <p><strong>Latest Analysis</strong></p>
+              {!historyLoading &&
+                !historyError &&
+                history.length === 0 && (
+                  <p>No analysis history available yet.</p>
                 )}
 
-                <p>
-                  <strong>History ID:</strong>{" "}
-                  {item.history_id}
-                </p>
-
-                <p>
-                  Prediction: <strong>{item.prediction}</strong>
-                </p>
-
-                <p>
-                  Risk Level: <strong>{item.risk_level}</strong>
-                </p>
-
-                <p>
-                  Confidence: {item.confidence_score}%
-                </p>
-
-                <p>
-                  Analyzed:{" "}
-                  {item.checked_at
-                    ? new Date(item.checked_at).toLocaleString()
-                    : "Date unavailable"}
-                </p>
-
-                <p>Job ID: {item.job_id}</p>
-
-                <button
-                  type="button"
-                  className="primary-btn"
-                  onClick={() => handleViewDetails(item.history_id)}
+              {history.map((item, index) => (
+                <div
+                  className="history-card"
+                  key={item.history_id}
                 >
-                  View Details
-                </button>
-              </div>
-            ))}
+                  <h3>{item.job_title}</h3>
 
-            {/* Loading and Error Messages */}
-            {detailsLoading && (
-              <p>Loading analysis details...</p>
-            )}
-
-            {detailsError && (
-              <p className="error-message">
-                {detailsError}
-              </p>
-            )}
-
-            {/* Detailed Analysis */}
-            {selectedDetails && (
-              <div className="history-card">
-
-                <h2>Detailed Job Analysis</h2>
-
-                <p>
-                  <strong>History ID:</strong>{" "}
-                  {selectedDetails.history_id}
-                </p>
-
-                <p>
-                  <strong>Job Title:</strong>{" "}
-                  {selectedDetails.job_title}
-                </p>
-
-                <p>
-                  <strong>Job Description:</strong>
-                </p>
-
-                <p>{selectedDetails.job_description}</p>
-
-                
-                <p>
-                  <strong>Company Website:</strong>{" "}
-                  {selectedDetails.application_url ? (
-                    <a
-                      href={selectedDetails.application_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {selectedDetails.application_url}
-                    </a>
-                  ) : (
-                    "Not provided"
+                  {index === 0 && (
+                    <p><strong>Latest Analysis</strong></p>
                   )}
+
+                  <p>
+                    <strong>History ID:</strong>{" "}
+                    {item.history_id}
+                  </p>
+
+                  <p>
+                    Prediction: <strong>{item.prediction}</strong>
+                  </p>
+
+                  <p>
+                    Risk Level: <strong>{item.risk_level}</strong>
+                  </p>
+
+                  <p>
+                    Confidence: {item.confidence_score}%
+                  </p>
+
+                  <p>
+                    Analyzed:{" "}
+                    {item.checked_at
+                      ? new Date(item.checked_at).toLocaleString()
+                      : "Date unavailable"}
+                  </p>
+
+                  <p>Job ID: {item.job_id}</p>
+
+                  <button
+                    type="button"
+                    className="primary-btn"
+                    onClick={() => handleViewDetails(item.history_id)}
+                  >
+                    View Details
+                  </button>
+                </div>
+              ))}
+
+              {/* Loading and Error Messages */}
+              {detailsLoading && (
+                <p>Loading analysis details...</p>
+              )}
+
+              {detailsError && (
+                <p className="error-message">
+                  {detailsError}
                 </p>
+              )}
 
-                {/* Company Verification */}
-                <h3>Company Verification</h3>
+              {/* Detailed Analysis */}
+              {selectedDetails && (
+                <div className="history-card">
+                  <h2>Detailed Job Analysis</h2>
 
-                <p>
-                  <strong>Company Name:</strong>{" "}
-                  {selectedDetails.company_name || "Not provided"}
-                </p>
+                  <p>
+                    <strong>History ID:</strong>{" "}
+                    {selectedDetails.history_id}
+                  </p>
 
-                {Array.isArray(selectedDetails.company_verification) &&
-                selectedDetails.company_verification.length > 0 ? (
-                  selectedDetails.company_verification.map(
-                    (verification, index) => (
-                      <div key={index}>
-                        <p>
-                          <strong>Verification Source:</strong>{" "}
-                          {verification.verification_source}
-                        </p>
+                  <p>
+                    <strong>Job Title:</strong>{" "}
+                    {selectedDetails.job_title}
+                  </p>
 
-                        <p>
-                          <strong>Verification Status:</strong>{" "}
-                          {verification.verification_status}
-                        </p>
+                  <p>
+                    <strong>Job Description:</strong>
+                  </p>
 
-                        
-<h4>Verification Evidence</h4>
+                  <p>{selectedDetails.job_description}</p>
 
-{(() => {
-  const evidence = verification.evidence || {};
-  const website = evidence.website_verification || {};
-  const domain = evidence.domain_verification || {};
-  const email = evidence.email_verification;
-  const careers = evidence.careers_verification;
+                  <p>
+                    <strong>Company Website:</strong>{" "}
+                    {selectedDetails.application_url ? (
+                      <a
+                        href={selectedDetails.application_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {selectedDetails.application_url}
+                      </a>
+                    ) : (
+                      "Not provided"
+                    )}
+                  </p>
 
-  const successStyle = {
-    display: "inline-block",
-    padding: "5px 10px",
-    borderRadius: "6px",
-    background: "#e8f5e9",
-    color: "#2e7d32",
-    fontWeight: "600"
-  };
+                  {/* Company Verification */}
+                  <h3>Company Verification</h3>
 
-  const neutralStyle = {
-    display: "inline-block",
-    padding: "5px 10px",
-    borderRadius: "6px",
-    background: "#eeeeee",
-    color: "#555",
-    fontWeight: "600"
-  };
+                  <p>
+                    <strong>Company Name:</strong>{" "}
+                    {selectedDetails.company_name || "Not provided"}
+                  </p>
 
-  const Section = ({ title, children }) => (
-    <div style={{
-      background: "#ffffff",
-      padding: "12px",
-      borderRadius: "8px",
-      marginBottom: "12px",
-      border: "1px solid #e0e0e0"
-    }}>
-      <h4>{title}</h4>
-      {children}
-    </div>
-  );
+                  {Array.isArray(selectedDetails.company_verification) &&
+                  selectedDetails.company_verification.length > 0 ? (
+                    selectedDetails.company_verification.map(
+                      (verification, index) => (
+                        <div key={index}>
+                          <p>
+                            <strong>Verification Source:</strong>{" "}
+                            {verification.verification_source}
+                          </p>
 
-  return (
-    <div style={{
-      background: "#f5f7fa",
-      padding: "15px",
-      borderRadius: "10px",
-      marginTop: "10px"
-    }}>
+                          <p>
+                            <strong>Verification Status:</strong>{" "}
+                            {verification.verification_status}
+                          </p>
 
-      <Section title="Website Verification">
-        <p>
-          <strong>Status:</strong>{" "}
-          <span style={
-            website.status === "accessible"
-              ? successStyle
-              : neutralStyle
-          }>
-            {website.status || "Not available"}
-          </span>
-        </p>
-        <p><strong>HTTP Status Code:</strong> {website.status_code ?? "Not available"}</p>
-        <p><strong>Final URL:</strong> {website.final_url || "Not available"}</p>
-        <p><strong>Message:</strong> {website.message || "Not available"}</p>
-      </Section>
+                          <h4>Verification Evidence</h4>
 
-      <Section title="Domain Verification">
-        <p>
-          <strong>Status:</strong>{" "}
-          <span style={
-            domain.status === "active"
-              ? successStyle
-              : neutralStyle
-          }>
-            {domain.status || "Not available"}
-          </span>
-        </p>
-        <p><strong>Domain:</strong> {domain.domain || "Not available"}</p>
-        <p>
-          <strong>IP Addresses:</strong>{" "}
-          {Array.isArray(domain.ip_addresses)
-            ? domain.ip_addresses.join(", ")
-            : "Not available"}
-        </p>
-        <p>
-          <strong>Email DNS Status:</strong>{" "}
-          {domain.email_dns_status || "Not available"}
-        </p>
-        <p>
-          <strong>Mail Servers:</strong>{" "}
-          {Array.isArray(domain.mail_servers)
-            ? domain.mail_servers.join(", ")
-            : "Not available"}
-        </p>
-      </Section>
+                          {(() => {
+                            const evidence = verification.evidence || {};
+                            const website =
+                              evidence.website_verification || {};
+                            const domain =
+                              evidence.domain_verification || {};
+                            const email = evidence.email_verification;
+                            const careers = evidence.careers_verification;
+                            const identity =
+                              website.identity_verification || {};
 
-      <Section title="Email Verification">
-        {email ? (
-          <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-            {JSON.stringify(email, null, 2)}
-          </pre>
-        ) : (
-          <span style={neutralStyle}>Not provided</span>
-        )}
-      </Section>
+                            const successStyle = {
+                              display: "inline-block",
+                              padding: "5px 10px",
+                              borderRadius: "6px",
+                              background: "#e8f5e9",
+                              color: "#2e7d32",
+                              fontWeight: "600"
+                            };
 
-      <Section title="Careers Page Verification">
-        {careers ? (
-          <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-            {JSON.stringify(careers, null, 2)}
-          </pre>
-        ) : (
-          <span style={neutralStyle}>Not provided</span>
-        )}
-      </Section>
+                            const warningStyle = {
+                              display: "inline-block",
+                              padding: "5px 10px",
+                              borderRadius: "6px",
+                              background: "#fff0f0",
+                              color: "#c62828",
+                              fontWeight: "600"
+                            };
 
-      <p style={{ fontSize: "13px", color: "#666" }}>
-        Website accessibility and domain activity do not independently
-        prove that a company is genuine.
-      </p>
+                            const neutralStyle = {
+                              display: "inline-block",
+                              padding: "5px 10px",
+                              borderRadius: "6px",
+                              background: "#eeeeee",
+                              color: "#555",
+                              fontWeight: "600"
+                            };
 
-    </div>
-  );
-})()}
+                            const Section = ({ title, children }) => (
+                              <div
+                                style={{
+                                  background: "#ffffff",
+                                  padding: "12px",
+                                  borderRadius: "8px",
+                                  marginBottom: "12px",
+                                  border: "1px solid #e0e0e0"
+                                }}
+                              >
+                                <h4>{title}</h4>
+                                {children}
+                              </div>
+                            );
 
-                      </div>
+                            const identityStatus =
+                              identity.status === "mismatch"
+                                ? "Not Matched"
+                                : identity.status === "match"
+                                  ? "Name Consistent with Website Metadata"
+                                  : identity.status === "inconclusive"
+                                    ? "Inconclusive"
+                                    : "Not Checked";
+
+                            const identityStyle =
+                              identity.status === "mismatch"
+                                ? warningStyle
+                                : identity.status === "match"
+                                  ? successStyle
+                                  : neutralStyle;
+
+                            return (
+                              <div
+                                style={{
+                                  background: "#f5f7fa",
+                                  padding: "15px",
+                                  borderRadius: "10px",
+                                  marginTop: "10px"
+                                }}
+                              >
+                                <Section title="Website Verification">
+                                  <p>
+                                    <strong>Status:</strong>{" "}
+                                    <span
+                                      style={
+                                        website.status === "accessible"
+                                          ? successStyle
+                                          : neutralStyle
+                                      }
+                                    >
+                                      {website.status || "Not available"}
+                                    </span>
+                                  </p>
+
+                                  <p>
+                                    <strong>HTTP Status Code:</strong>{" "}
+                                    {website.status_code ?? "Not available"}
+                                  </p>
+
+                                  <p>
+                                    <strong>Final URL:</strong>{" "}
+                                    {website.final_url || "Not available"}
+                                  </p>
+
+                                  <p>
+                                    <strong>Message:</strong>{" "}
+                                    {website.message || "Not available"}
+                                  </p>
+                                </Section>
+
+                                {/* Company Identity Verification */}
+                                <Section title="Company Identity Verification">
+                                  <p>
+                                    <strong>Status:</strong>{" "}
+                                    <span style={identityStyle}>
+                                      {identityStatus}
+                                    </span>
+                                  </p>
+
+                                  <p>
+                                    <strong>Company Name:</strong>{" "}
+                                    {selectedDetails.company_name ||
+                                      "Not provided"}
+                                  </p>
+
+                                  <p>
+                                    <strong>Verification Message:</strong>{" "}
+                                    {identity.message ||
+                                      "Company identity could not be fully verified."}
+                                  </p>
+
+                                  <p
+                                    style={{
+                                      fontSize: "13px",
+                                      color: "#666",
+                                      marginTop: "10px"
+                                    }}
+                                  >
+                                    This check compares the entered company
+                                    name with available website metadata.
+                                    A match does not independently prove
+                                    company ownership or legitimacy.
+                                  </p>
+                                </Section>
+
+                                <Section title="Domain Verification">
+                                  <p>
+                                    <strong>Status:</strong>{" "}
+                                    <span
+                                      style={
+                                        domain.status === "active"
+                                          ? successStyle
+                                          : neutralStyle
+                                      }
+                                    >
+                                      {domain.status || "Not available"}
+                                    </span>
+                                  </p>
+
+                                  <p>
+                                    <strong>Domain:</strong>{" "}
+                                    {domain.domain || "Not available"}
+                                  </p>
+
+                                  <p>
+                                    <strong>IP Addresses:</strong>{" "}
+                                    {Array.isArray(domain.ip_addresses)
+                                      ? domain.ip_addresses.join(", ")
+                                      : "Not available"}
+                                  </p>
+
+                                  <p>
+                                    <strong>Email DNS Status:</strong>{" "}
+                                    {domain.email_dns_status || "Not available"}
+                                  </p>
+
+                                  <p>
+                                    <strong>Mail Servers:</strong>{" "}
+                                    {Array.isArray(domain.mail_servers)
+                                      ? domain.mail_servers.join(", ")
+                                      : "Not available"}
+                                  </p>
+                                </Section>
+
+                                <Section title="Email Verification">
+                                  {email ? (
+                                    <pre
+                                      style={{
+                                        whiteSpace: "pre-wrap",
+                                        overflowWrap: "anywhere"
+                                      }}
+                                    >
+                                      {JSON.stringify(email, null, 2)}
+                                    </pre>
+                                  ) : (
+                                    <span style={neutralStyle}>
+                                      Not provided
+                                    </span>
+                                  )}
+                                </Section>
+
+                                <Section title="Careers Page Verification">
+                                  {careers ? (
+                                    <pre
+                                      style={{
+                                        whiteSpace: "pre-wrap",
+                                        overflowWrap: "anywhere"
+                                      }}
+                                    >
+                                      {JSON.stringify(careers, null, 2)}
+                                    </pre>
+                                  ) : (
+                                    <span style={neutralStyle}>
+                                      Not provided
+                                    </span>
+                                  )}
+                                </Section>
+
+                                <p
+                                  style={{
+                                    fontSize: "13px",
+                                    color: "#666"
+                                  }}
+                                >
+                                  Website accessibility and domain activity
+                                  do not independently prove that a company
+                                  is genuine.
+                                </p>
+                              </div>
+                            );
+                          })()}
+                        </div>
+                      )
                     )
-                  )
-                ) : (
-                  <p>No company verification evidence available.</p>
-                )}
+                  ) : (
+                    <p>No company verification evidence available.</p>
+                  )}
 
-                <p>
-                  <strong>Prediction:</strong>{" "}
-                  {selectedDetails.prediction}
-                </p>
+                  <p>
+                    <strong>Prediction:</strong>{" "}
+                    {selectedDetails.prediction}
+                  </p>
 
+                  <p>
+                    <strong>Risk Level:</strong>{" "}
+                    {selectedDetails.risk_level}
+                  </p>
 
-                <p>
-                  <strong>Risk Level:</strong>{" "}
-                  {selectedDetails.risk_level}
-                </p>
+                  <p>
+                    <strong>Risk Score:</strong>{" "}
+                    {selectedDetails.risk_score !== null &&
+                    selectedDetails.risk_score !== undefined
+                      ? `${selectedDetails.risk_score}/100`
+                      : "Not available for older analyses"}
+                  </p>
 
-                <p>
-                  <strong>Risk Score:</strong>{" "}
-                  {selectedDetails.risk_score !== null &&
-                  selectedDetails.risk_score !== undefined
-                    ? `${selectedDetails.risk_score}/100`
-                    : "Not available for older analyses"}
-                </p>
+                  <p>
+                    <strong>Confidence:</strong>{" "}
+                    {selectedDetails.confidence_score}%
+                  </p>
 
-                <p>
-                  <strong>Confidence:</strong>{" "}
-                  {selectedDetails.confidence_score}%
-                </p>
+                  <h3>Suspicious Patterns</h3>
 
-                <h3>Suspicious Patterns</h3>
+                  {Array.isArray(selectedDetails.suspicious_patterns) &&
+                  selectedDetails.suspicious_patterns.length > 0 ? (
+                    <ul>
+                      {selectedDetails.suspicious_patterns.map(
+                        (pattern, index) => (
+                          <li key={index}>
+                            {String(pattern).replaceAll("_", " ")}
+                          </li>
+                        )
+                      )}
+                    </ul>
+                  ) : (
+                    <p>No suspicious patterns detected.</p>
+                  )}
 
-                {Array.isArray(selectedDetails.suspicious_patterns) &&
-                selectedDetails.suspicious_patterns.length > 0 ? (
-                  <ul>
-                    {selectedDetails.suspicious_patterns.map(
-                      (pattern, index) => (
-                        <li key={index}>
-                          {String(pattern).replaceAll("_", " ")}
-                        </li>
-                      )
-                    )}
-                  </ul>
-                ) : (
-                  <p>No suspicious patterns detected.</p>
-                )}
+                  <h3>Risk Warnings</h3>
 
-                <h3>Risk Warnings</h3>
+                  {Array.isArray(selectedDetails.warnings) &&
+                  selectedDetails.warnings.length > 0 ? (
+                    <ul>
+                      {selectedDetails.warnings.map(
+                        (warning, index) => (
+                          <li key={index}>{warning}</li>
+                        )
+                      )}
+                    </ul>
+                  ) : (
+                    <p>No warnings reported.</p>
+                  )}
 
-                {Array.isArray(selectedDetails.warnings) &&
-                selectedDetails.warnings.length > 0 ? (
-                  <ul>
-                    {selectedDetails.warnings.map(
-                      (warning, index) => (
-                        <li key={index}>{warning}</li>
-                      )
-                    )}
-                  </ul>
-                ) : (
-                  <p>No warnings reported.</p>
-                )}
+                  <p>
+                    <strong>Analysis Date:</strong>{" "}
+                    {selectedDetails.checked_at
+                      ? new Date(
+                          selectedDetails.checked_at
+                        ).toLocaleString()
+                      : "Date unavailable"}
+                  </p>
 
-                <p>
-                  <strong>Analysis Date:</strong>{" "}
-                  {selectedDetails.checked_at
-                    ? new Date(
-                        selectedDetails.checked_at
-                      ).toLocaleString()
-                    : "Date unavailable"}
-                </p>
-
-                <button
-                  type="button"
-                  className="primary-btn"
-                  onClick={() => setSelectedDetails(null)}
-                >
-                  Close Details
-                </button>
-
-              </div>
-            )}
-
-          </section>
-        )}
+                  <button
+                    type="button"
+                    className="primary-btn"
+                    onClick={() => setSelectedDetails(null)}
+                  >
+                    Close Details
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
         </main>
       )}
     </div>

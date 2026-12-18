@@ -57,13 +57,20 @@ def analyze_job(
     current_user=Depends(get_current_user)
 ):
     try:
-        # Perform ML prediction and risk assessment
+        # PERFORM ML PREDICTION AND RISK ASSESSMENT
         result = assess_job_risk(
             description=request.description,
-            website_url=str(request.website_url) if request.website_url else None,
+            website_url=(
+                str(request.website_url)
+                if request.website_url else None
+            ),
             recruiter_email=request.recruiter_email,
-            careers_url=str(request.careers_url) if request.careers_url else None,
-            job_title=request.job_title
+            careers_url=(
+                str(request.careers_url)
+                if request.careers_url else None
+            ),
+            job_title=request.job_title,
+            company_name=request.company_name
         )
 
         # CREATE OR FIND COMPANY
@@ -84,7 +91,8 @@ def analyze_job(
 
             email_domain = (
                 request.recruiter_email.split("@")[-1].lower()
-                if request.recruiter_email and "@" in request.recruiter_email
+                if request.recruiter_email
+                and "@" in request.recruiter_email
                 else None
             )
 
@@ -93,7 +101,9 @@ def analyze_job(
                     company_name=company_name,
                     website=website,
                     email_domain=email_domain,
-                    verification_status=VerificationStatus.UNABLE_TO_VERIFY
+                    verification_status=(
+                        VerificationStatus.UNABLE_TO_VERIFY
+                    )
                 )
 
                 db.add(company)
@@ -131,7 +141,8 @@ def analyze_job(
 
             email_domain = (
                 request.recruiter_email.split("@")[-1].lower()
-                if request.recruiter_email and "@" in request.recruiter_email
+                if request.recruiter_email
+                and "@" in request.recruiter_email
                 else None
             )
 
@@ -139,7 +150,9 @@ def analyze_job(
                 company_name=f"Unspecified company (Job #{new_job.id})",
                 website=website,
                 email_domain=email_domain,
-                verification_status=VerificationStatus.UNABLE_TO_VERIFY
+                verification_status=(
+                    VerificationStatus.UNABLE_TO_VERIFY
+                )
             )
 
             db.add(company)
@@ -157,17 +170,34 @@ def analyze_job(
             email = evidence.get("email_verification")
             careers = evidence.get("careers_verification")
 
+            # COMPANY WEBSITE IDENTITY CHECK
+            identity = (
+                website.get("identity_verification") or {}
+            )
+
+            identity_status = identity.get(
+                "status",
+                "not_checked"
+            )
+
+            # CHECK FOR CLEAR NEGATIVE EVIDENCE
             has_clear_negative = (
                 domain.get("status") == "inactive"
                 or (
                     email is not None
                     and email.get("status") == "mismatch"
                 )
+                or identity_status == "mismatch"
             )
 
+            # ALL REQUIRED CHECKS MUST PASS
             all_checks_passed = (
-                website.get("status") == "accessible"
+                website.get("status") in (
+                    "accessible",
+                    "job_title_found"
+                )
                 and domain.get("status") == "active"
+                and identity_status == "match"
                 and (
                     email is None
                     or email.get("status") == "match"
@@ -178,6 +208,7 @@ def analyze_job(
                 )
             )
 
+            # DETERMINE OVERALL VERIFICATION STATUS
             if has_clear_negative:
                 overall_status = VerificationStatus.NOT_VERIFIED
 
@@ -185,14 +216,19 @@ def analyze_job(
                 overall_status = VerificationStatus.VERIFIED
 
             else:
-                overall_status = VerificationStatus.UNABLE_TO_VERIFY
+                overall_status = (
+                    VerificationStatus.UNABLE_TO_VERIFY
+                )
 
             company.verification_status = overall_status
 
             verification_record = CompanyVerification(
                 company_id=company.id,
                 job_id=new_job.id,
-                verification_source="Automated Website, DNS, Email and Careers Checks",
+                verification_source=(
+                    "Automated Website, DNS, Email, "
+                    "Company Identity and Careers Checks"
+                ),
                 evidence=json.dumps(evidence),
                 verification_status=overall_status.value,
                 verified_by=None
@@ -255,7 +291,10 @@ def analyze_job(
 
         raise HTTPException(
             status_code=500,
-            detail="Could not analyze and save the job. Check backend logs."
+            detail=(
+                "Could not analyze and save the job. "
+                "Check backend logs."
+            )
         ) from error
 
 
@@ -334,24 +373,36 @@ async def extract_text_from_file(
         if len(extracted_text.strip()) < 20:
             raise HTTPException(
                 status_code=422,
-                detail="Could not extract enough text. Please upload a clearer image or PDF."
+                detail=(
+                    "Could not extract enough text. "
+                    "Please upload a clearer image or PDF."
+                )
             )
 
         return {
             "filename": file.filename,
             "extracted_text": extracted_text.strip(),
-            "message": "Text extracted successfully. Please review it before analysis."
+            "message": (
+                "Text extracted successfully. "
+                "Please review it before analysis."
+            )
         }
 
     except HTTPException:
         raise
 
     except Exception as error:
-        logger.exception("File text extraction failed: %s", error)
+        logger.exception(
+            "File text extraction failed: %s",
+            error
+        )
 
         raise HTTPException(
             status_code=400,
-            detail="Could not read this file. Please try another image or PDF."
+            detail=(
+                "Could not read this file. "
+                "Please try another image or PDF."
+            )
         ) from error
 
     finally:
@@ -448,7 +499,9 @@ def get_history_details(
 
         if verification:
             try:
-                evidence = json.loads(verification.evidence or "{}")
+                evidence = json.loads(
+                    verification.evidence or "{}"
+                )
             except (json.JSONDecodeError, TypeError):
                 evidence = verification.evidence
 
@@ -481,7 +534,9 @@ def get_history_details(
             prediction.suspicious_patterns or "[]"
         ),
         "risk_level": prediction.risk_level.value,
-        "warnings": json.loads(prediction.explanation or "[]"),
+        "warnings": json.loads(
+            prediction.explanation or "[]"
+        ),
         "checked_at": (
             history.checked_at.isoformat()
             if history.checked_at else None
